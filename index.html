@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="IRON LOG" />
+  <title>IRON LOG</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0f0f0f; --surface: #181818; --card: #1e1e1e; --border: #2a2a2a;
+      --accent: #e05c2a; --accent-soft: #7a3216; --text: #ede9e3; --muted: #6b6560;
+      --green: #3cb06a; --blue: #4a8fd9; --red: #d94a4a;
+    }
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', 'Helvetica Neue', sans-serif; }
+    body { padding-bottom: env(safe-area-inset-bottom); }
+    button { font-family: inherit; cursor: pointer; }
+    input { font-family: inherit; }
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+    /* Layout */
+    #app { max-width: 540px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header { padding: 20px 18px 14px; border-bottom: 1px solid var(--border); display: flex; align-items: baseline; gap: 8px; }
+    .header-iron { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; color: var(--accent); }
+    .header-log  { font-size: 21px; font-weight: 800; letter-spacing: -0.03em; }
+    .header-date { margin-left: auto; font-size: 12px; color: var(--muted); }
+
+    /* Tabs */
+    .tabs { display: flex; border-bottom: 1px solid var(--border); }
+    .tab-btn { flex: 1; padding: 12px 0; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); font-size: 13px; font-weight: 400; transition: all .15s; }
+    .tab-btn.active { border-bottom-color: var(--accent); color: var(--text); font-weight: 700; }
+
+    /* Content */
+    .content { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+    .content.hidden { display: none; }
+
+    /* Card */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; }
+
+    /* Section label */
+    .sec-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 10px; }
+
+    /* Day grid */
+    .day-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .day-btn { padding: 10px 12px; border-radius: 6px; text-align: left; background: transparent; border: 1px solid var(--border); transition: all .15s; }
+    .day-btn .day-label { font-size: 13px; font-weight: 700; color: var(--text); }
+    .day-btn .day-parts { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Chips */
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .chip { padding: 5px 13px; border-radius: 20px; font-size: 13px; border: 1px solid var(--border); background: transparent; color: var(--muted); transition: all .15s; white-space: nowrap; }
+    .chip.active { }
+
+    /* Exercise picker */
+    .ex-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .add-ex-btn { background: none; border: 1px solid var(--border); border-radius: 4px; color: var(--muted); font-size: 12px; padding: 3px 10px; }
+    .ex-pick-btn { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 5px; padding: 10px 12px; color: var(--muted); text-align: left; font-size: 14px; transition: all .15s; }
+    .ex-pick-btn.selected { background: rgba(122,50,22,0.5); border-color: var(--accent); color: var(--text); }
+    .ex-list { margin-top: 8px; max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; }
+    .ex-item { display: flex; align-items: center; }
+    .ex-item-btn { flex: 1; background: transparent; border: none; color: var(--muted); padding: 9px 10px; text-align: left; border-radius: 4px; font-size: 14px; transition: background .1s; }
+    .ex-item-btn.selected { background: rgba(122,50,22,0.4); color: var(--text); }
+    .custom-badge { margin-left: 6px; font-size: 10px; color: var(--accent); }
+    .ex-remove-btn { background: none; border: none; color: var(--muted); padding: 0 8px; font-size: 16px; line-height: 1; }
+    .free-input { margin-top: 10px; }
+
+    /* Input */
+    .input-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .input-label { font-size: 10px; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+    .text-input { background: var(--bg); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 9px 11px; font-size: 15px; width: 100%; outline: none; transition: border-color .15s; }
+    .text-input:focus { border-color: var(--accent); }
+    .full-input { background: var(--card); border: 1px solid var(--border); border-radius: 5px; color: var(--text); padding: 10px 12px; font-size: 14px; width: 100%; outline: none; }
+
+    /* Set */
+    .set-block { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+    .set-block:last-of-type { border-bottom: none; }
+    .set-header { display: flex; align-items: center; margin-bottom: 8px; }
+    .set-num { font-size: 11px; color: var(--accent); font-weight: 700; letter-spacing: 0.05em; }
+    .set-remove { margin-left: auto; background: none; border: none; color: var(--muted); font-size: 18px; line-height: 1; }
+    .set-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+    .add-set-btn { width: 100%; padding: 8px; background: transparent; border: 1px dashed var(--border); border-radius: 5px; color: var(--muted); font-size: 13px; }
+
+    /* Save */
+    .save-btn { width: 100%; padding: 14px; border: none; border-radius: 6px; color: #fff; font-weight: 700; font-size: 15px; transition: background .3s; }
+
+    /* History */
+    .hist-log { }
+    .hist-log-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .hist-exercise { font-size: 15px; font-weight: 700; }
+    .hist-date { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .hist-delete { background: none; border: none; color: var(--muted); font-size: 16px; padding: 4px; }
+    .hist-set { font-size: 13px; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 5px; }
+    .hist-set-num { color: var(--accent); font-weight: 700; min-width: 24px; }
+    .hist-note { color: var(--muted); font-size: 12px; font-style: italic; }
+    .empty-msg { color: var(--muted); text-align: center; padding: 48px 0; font-size: 14px; }
+
+    /* Graph stats */
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 18px; }
+    .stat-box { text-align: center; background: var(--bg); border-radius: 6px; padding: 12px 0; }
+    .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 5px; }
+    .stat-val { font-size: 19px; font-weight: 800; }
+
+    /* Modal */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 100; display: flex; align-items: flex-end; justify-content: center; }
+    .modal-overlay.hidden { display: none; }
+    .modal-box { background: var(--card); border-radius: 14px 14px 0 0; width: 100%; max-width: 540px; padding: 22px 20px 40px; border-top: 3px solid var(--accent); }
+    .modal-title { font-size: 16px; font-weight: 700; margin-bottom: 18px; }
+    .modal-section { margin-bottom: 14px; }
+    .modal-btn { width: 100%; padding: 13px; border: none; border-radius: 6px; color: #fff; font-weight: 700; font-size: 15px; }
+
+    /* Canvas for graph */
+    #graph-canvas-wrap { position: relative; height: 220px; }
+    canvas#graph-canvas { width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <span class="header-iron">IRON</span>
+    <span class="header-log">LOG</span>
+    <span class="header-date" id="today-label"></span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="record">記録</button>
+    <button class="tab-btn" data-tab="history">履歴</button>
+    <button class="tab-btn" data-tab="graph">グラフ</button>
+  </div>
+
+  <!-- RECORD -->
+  <div class="content" id="tab-record">
+
+    <!-- Day selector -->
+    <div class="card">
+      <div class="sec-label">今日のメニュー</div>
+      <div class="day-grid" id="day-grid"></div>
+      <div class="chips" id="part-chips" style="display:none"></div>
+    </div>
+
+    <!-- Exercise picker -->
+    <div class="card">
+      <div class="ex-header">
+        <div class="sec-label" style="margin-bottom:0">種目</div>
+        <button class="add-ex-btn" id="open-add-ex">+ 種目を登録</button>
+      </div>
+      <div id="part-filter-chips" class="chips" style="margin-top:0;margin-bottom:10px"></div>
+      <button class="ex-pick-btn" id="ex-pick-toggle">種目を選ぶ…</button>
+      <div class="ex-list" id="ex-list" style="display:none"></div>
+      <div class="free-input">
+        <input class="text-input" type="text" id="free-ex-input" placeholder="または自由入力…" />
+      </div>
+    </div>
+
+    <!-- Sets -->
+    <div class="card">
+      <div class="sec-label">セット</div>
+      <div id="sets-container"></div>
+      <button class="add-set-btn" id="add-set-btn">+ セット追加</button>
+    </div>
+
+    <button class="save-btn" id="save-btn" style="background:#2a2a2a;margin-bottom:8px">記録を保存</button>
+  </div>
+
+  <!-- HISTORY -->
+  <div class="content hidden" id="tab-history">
+    <input class="full-input" type="text" id="hist-filter" placeholder="種目名 or 日付で絞り込み…" />
+    <div id="hist-list"></div>
+  </div>
+
+  <!-- GRAPH -->
+  <div class="content hidden" id="tab-graph">
+    <div class="card">
+      <div class="sec-label">種目を選択</div>
+      <div id="graph-ex-chips" class="chips" style="margin-top:0"></div>
+    </div>
+    <div class="card" id="graph-card" style="display:none">
+      <div id="graph-ex-name" style="font-size:15px;font-weight:700;margin-bottom:2px"></div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:16px">最大重量の推移 (kg)</div>
+      <div id="graph-canvas-wrap"><canvas id="graph-canvas"></canvas></div>
+      <div class="stat-grid" id="stat-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Add exercise modal -->
+<div class="modal-overlay hidden" id="add-ex-modal">
+  <div class="modal-box" id="add-ex-modal-box">
+    <div class="modal-title">種目を登録</div>
+    <div class="modal-section">
+      <div class="sec-label">部位</div>
+      <div class="chips" id="modal-part-chips" style="margin-top:0"></div>
+    </div>
+    <div class="modal-section">
+      <div class="sec-label">種目名</div>
+      <input class="text-input" type="text" id="new-ex-input" placeholder="例：ケーブルカール" style="width:100%" />
+    </div>
+    <button class="modal-btn" id="register-ex-btn" style="background:var(--border)">登録する</button>
+  </div>
+</div>
+
+<script>
+// ── Data ─────────────────────────────────────────────────────────────────────
+const DAY_PLANS = [
+  { label:"Day A", parts:["胸","三頭筋"], color:"#e05c2a" },
+  { label:"Day B", parts:["背中","二頭筋"], color:"#4a8fd9" },
+  { label:"Day C", parts:["肩","腹"],     color:"#9b59b6" },
+  { label:"Day D", parts:["脚"],          color:"#3cb06a" },
+];
+const DEFAULT_PRESETS = {
+  "胸":    ["ベンチプレス","インクラインベンチ","ダンベルフライ","ケーブルクロスオーバー","チェストプレスマシン"],
+  "背中":  ["デッドリフト","ラットプルダウン","ベントオーバーロウ","シーテッドロウ","チンアップ"],
+  "肩":    ["ショルダープレス","サイドレイズ","フロントレイズ","フェイスプル","アップライトロウ"],
+  "脚":    ["スクワット","レッグプレス","レッグカール","レッグエクステンション","カーフレイズ"],
+  "二頭筋":["バーベルカール","ハンマーカール","インクラインカール","コンセントレーションカール"],
+  "三頭筋":["トライセップスプレスダウン","スカルクラッシャー","ディップス","オーバーヘッドエクステンション"],
+  "腹":    ["クランチ","プランク","レッグレイズ","ロシアンツイスト","アブローラー"],
+};
+const PART_COLORS = {
+  "胸":"#e05c2a","背中":"#4a8fd9","肩":"#9b59b6","脚":"#3cb06a",
+  "二頭筋":"#e67e22","三頭筋":"#c0392b","腹":"#16a085",
+};
+const ALL_PARTS = Object.keys(DEFAULT_PRESETS);
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const today = new Date().toLocaleDateString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit"}).replace(/\//g,"-");
+document.getElementById("today-label").textContent = today;
+
+let logs       = JSON.parse(localStorage.getItem("ironlog-logs") || "[]");
+let customEx   = JSON.parse(localStorage.getItem("ironlog-custom") || "{}");
+let selectedDay  = null;
+let activePart   = null;
+let selectedEx   = "";
+let showPicker   = false;
+let sets         = [es(),es(),es()];
+let currentTab   = "record";
+let histFilter   = "";
+let graphEx      = "";
+let modalPart    = ALL_PARTS[0];
+let partFilter   = null; // for record tab without day selected
+let savedFlash   = false;
+
+function es() { return { weight:"", reps:"", note:"" }; }
+function saveLogs()   { localStorage.setItem("ironlog-logs", JSON.stringify(logs)); }
+function saveCustom() { localStorage.setItem("ironlog-custom", JSON.stringify(customEx)); }
+
+function getExercises(part) {
+  return [...(DEFAULT_PRESETS[part]||[]), ...(customEx[part]||[])];
+}
+function effectiveEx() { return selectedEx || document.getElementById("free-ex-input").value.trim(); }
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+document.querySelectorAll(".tab-btn").forEach(btn => {
+  btn.addEventListener("click", () => {
+    currentTab = btn.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+    document.querySelectorAll(".content").forEach(c => c.classList.add("hidden"));
+    document.getElementById("tab-" + currentTab).classList.remove("hidden");
+    if (currentTab === "history") renderHistory();
+    if (currentTab === "graph")   renderGraphChips();
+  });
+});
+
+// ── Day selector ──────────────────────────────────────────────────────────────
+function renderDayGrid() {
+  const grid = document.getElementById("day-grid");
+  grid.innerHTML = "";
+  DAY_PLANS.forEach((d, i) => {
+    const btn = document.createElement("button");
+    btn.className = "day-btn";
+    const isActive = selectedDay === i;
+    btn.style.background = isActive ? d.color + "20" : "transparent";
+    btn.style.borderColor = isActive ? d.color : "var(--border)";
+    btn.innerHTML = `<div class="day-label" style="color:${isActive ? d.color : "var(--text)"}">${d.label}</div><div class="day-parts">${d.parts.join(" · ")}</div>`;
+    btn.addEventListener("click", () => {
+      selectedDay = selectedDay === i ? null : i;
+      activePart  = selectedDay !== null ? DAY_PLANS[selectedDay].parts[0] : null;
+      partFilter  = null;
+      selectedEx  = "";
+      showPicker  = false;
+      renderAll();
+    });
+    grid.appendChild(btn);
+  });
+
+  // Part chips within selected day
+  const partChips = document.getElementById("part-chips");
+  if (selectedDay !== null && DAY_PLANS[selectedDay].parts.length > 1) {
+    partChips.style.display = "flex";
+    partChips.innerHTML = "";
+    DAY_PLANS[selectedDay].parts.forEach(p => {
+      const c = makeChip(p, activePart === p, PART_COLORS[p], () => {
+        activePart = p; selectedEx = ""; showPicker = false; renderAll();
+      });
+      partChips.appendChild(c);
+    });
+  } else {
+    partChips.style.display = "none";
+  }
+}
+
+// ── Exercise picker ───────────────────────────────────────────────────────────
+function renderExPicker() {
+  // Part filter chips (only when no day selected)
+  const filterChips = document.getElementById("part-filter-chips");
+  if (selectedDay === null) {
+    filterChips.style.display = "flex";
+    filterChips.innerHTML = "";
+    ALL_PARTS.forEach(p => {
+      const c = makeChip(p, partFilter === p, PART_COLORS[p], () => {
+        partFilter = partFilter === p ? null : p;
+        activePart = partFilter;
+        selectedEx = "";
+        renderAll();
+      });
+      filterChips.appendChild(c);
+    });
+  } else {
+    filterChips.style.display = "none";
+    filterChips.innerHTML = "";
+  }
+
+  // Toggle button
+  const toggle = document.getElementById("ex-pick-toggle");
+  const ex = effectiveEx();
+  toggle.textContent = ex || "種目を選ぶ…";
+  toggle.className   = "ex-pick-btn" + (ex ? " selected" : "");
+
+  // List
+  const list = document.getElementById("ex-list");
+  list.style.display = showPicker ? "flex" : "none";
+  list.innerHTML = "";
+  const visible = activePart ? getExercises(activePart) : Object.values(DEFAULT_PRESETS).flat();
+  visible.forEach(name => {
+    const isCustom = activePart && (customEx[activePart]||[]).includes(name);
+    const row = document.createElement("div");
+    row.className = "ex-item";
+    const b = document.createElement("button");
+    b.className = "ex-item-btn" + (selectedEx === name ? " selected" : "");
+    b.innerHTML = name + (isCustom ? `<span class="custom-badge">カスタム</span>` : "");
+    b.addEventListener("click", () => {
+      selectedEx = name;
+      document.getElementById("free-ex-input").value = "";
+      showPicker = false;
+      renderAll();
+    });
+    row.appendChild(b);
+    if (isCustom) {
+      const del = document.createElement("button");
+      del.className = "ex-remove-btn";
+      del.textContent = "×";
+      del.addEventListener("click", () => {
+        customEx[activePart] = (customEx[activePart]||[]).filter(e => e !== name);
+        saveCustom();
+        renderAll();
+      });
+      row.appendChild(del);
+    }
+    list.appendChild(row);
+  });
+}
+
+document.getElementById("ex-pick-toggle").addEventListener("click", () => {
+  showPicker = !showPicker; renderAll();
+});
+
+document.getElementById("free-ex-input").addEventListener("input", () => {
+  selectedEx = ""; renderSaveBtn();
+});
+
+// ── Sets ──────────────────────────────────────────────────────────────────────
+// inputRefs for Enter navigation
+const inputRefs = {};
+
+function renderSets() {
+  const container = document.getElementById("sets-container");
+  container.innerHTML = "";
+  sets.forEach((s, i) => {
+    const block = document.createElement("div");
+    block.className = "set-block";
+
+    // Header
+    const hdr = document.createElement("div");
+    hdr.className = "set-header";
+    hdr.innerHTML = `<span class="set-num">SET ${i+1}</span>`;
+    if (sets.length > 1) {
+      const rm = document.createElement("button");
+      rm.className = "set-remove";
+      rm.textContent = "×";
+      rm.addEventListener("click", () => { sets.splice(i,1); renderSets(); });
+      hdr.appendChild(rm);
+    }
+    block.appendChild(hdr);
+
+    // Weight + Reps grid
+    const grid = document.createElement("div");
+    grid.className = "set-grid";
+    grid.appendChild(makeNumInput("重量 (kg)", s.weight, i, "weight"));
+    grid.appendChild(makeNumInput("回数 (reps)", s.reps, i, "reps"));
+    block.appendChild(grid);
+
+    // Note
+    const noteWrap = document.createElement("div");
+    noteWrap.className = "input-wrap";
+    const noteLbl = document.createElement("span");
+    noteLbl.className = "input-label";
+    noteLbl.textContent = "意識ポイント・メモ";
+    const noteInp = document.createElement("input");
+    noteInp.type = "text";
+    noteInp.className = "text-input";
+    noteInp.placeholder = "例：肩甲骨を寄せて、肘を45°に…";
+    noteInp.value = s.note;
+    noteInp.addEventListener("input", e => { sets[i].note = e.target.value; });
+    noteInp.addEventListener("keydown", e => { if (e.key==="Enter") { e.preventDefault(); focusNext(i,"note"); } });
+    inputRefs[`${i}-note`] = noteInp;
+    noteWrap.appendChild(noteLbl);
+    noteWrap.appendChild(noteInp);
+    block.appendChild(noteWrap);
+
+    container.appendChild(block);
+  });
+}
+
+function makeNumInput(label, value, setIdx, field) {
+  const wrap = document.createElement("div");
+  wrap.className = "input-wrap";
+  const lbl = document.createElement("span");
+  lbl.className = "input-label";
+  lbl.textContent = label;
+  const inp = document.createElement("input");
+  inp.type = "number";
+  inp.min = "0";
+  inp.className = "text-input";
+  inp.value = value;
+  inp.addEventListener("input", e => { sets[setIdx][field] = e.target.value; });
+  inp.addEventListener("keydown", e => { if (e.key==="Enter") { e.preventDefault(); focusNext(setIdx, field); } });
+  inputRefs[`${setIdx}-${field}`] = inp;
+  wrap.appendChild(lbl);
+  wrap.appendChild(inp);
+  return wrap;
+}
+
+function focusNext(setIdx, field) {
+  const order = ["weight","reps","note"];
+  const fi = order.indexOf(field);
+  if (fi < 2) {
+    inputRefs[`${setIdx}-${order[fi+1]}`]?.focus();
+  } else if (setIdx < sets.length - 1) {
+    inputRefs[`${setIdx+1}-weight`]?.focus();
+  } else {
+    sets.push(es());
+    renderSets();
+    setTimeout(() => inputRefs[`${sets.length-1}-weight`]?.focus(), 50);
+  }
+}
+
+document.getElementById("add-set-btn").addEventListener("click", () => {
+  sets.push(es()); renderSets();
+});
+
+// ── Save ──────────────────────────────────────────────────────────────────────
+function renderSaveBtn() {
+  const btn = document.getElementById("save-btn");
+  const ex = effectiveEx();
+  btn.style.background = savedFlash ? "var(--green)" : ex ? "var(--accent)" : "var(--border)";
+  btn.textContent = savedFlash ? "✓ 保存しました" : "記録を保存";
+}
+
+document.getElementById("save-btn").addEventListener("click", () => {
+  const ex = effectiveEx();
+  if (!ex) return;
+  const validSets = sets.filter(s => s.weight !== "" || s.reps !== "");
+  if (!validSets.length) return;
+  logs.unshift({ id: Date.now(), date: today, exercise: ex, sets: validSets });
+  saveLogs();
+  sets = [es(),es(),es()];
+  selectedEx = "";
+  document.getElementById("free-ex-input").value = "";
+  showPicker = false;
+  savedFlash = true;
+  renderAll();
+  setTimeout(() => { savedFlash = false; renderSaveBtn(); }, 2000);
+});
+
+// ── History ───────────────────────────────────────────────────────────────────
+document.getElementById("hist-filter").addEventListener("input", e => {
+  histFilter = e.target.value; renderHistory();
+});
+
+function renderHistory() {
+  const list = document.getElementById("hist-list");
+  list.innerHTML = "";
+  const filtered = histFilter ? logs.filter(l => l.exercise.includes(histFilter) || l.date.includes(histFilter)) : logs;
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty-msg">${logs.length===0?"まだ記録がありません":"該当する記録がありません"}</div>`;
+    return;
+  }
+  filtered.forEach(log => {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.style.marginBottom = "10px";
+
+    const hdr = document.createElement("div");
+    hdr.className = "hist-log-header";
+    hdr.innerHTML = `<div><div class="hist-exercise">${log.exercise}</div><div class="hist-date">${log.date}</div></div>`;
+    const del = document.createElement("button");
+    del.className = "hist-delete";
+    del.textContent = "🗑";
+    del.addEventListener("click", () => {
+      logs = logs.filter(l => l.id !== log.id);
+      saveLogs();
+      renderHistory();
+      renderGraphChips();
+    });
+    hdr.appendChild(del);
+    card.appendChild(hdr);
+
+    log.sets.forEach((s, i) => {
+      const row = document.createElement("div");
+      row.className = "hist-set";
+      row.innerHTML = `<span class="hist-set-num">S${i+1}</span><span>${s.weight?s.weight+" kg":"—"} × ${s.reps?s.reps+" reps":"—"}</span>${s.note?`<span class="hist-note">「${s.note}」</span>`:""}`;
+      card.appendChild(row);
+    });
+    list.appendChild(card);
+  });
+}
+
+// ── Graph ─────────────────────────────────────────────────────────────────────
+function renderGraphChips() {
+  const wrap = document.getElementById("graph-ex-chips");
+  wrap.innerHTML = "";
+  const unique = [...new Set(logs.map(l => l.exercise))];
+  if (!unique.length) {
+    wrap.innerHTML = `<span style="color:var(--muted);font-size:13px">まず記録を保存してください</span>`;
+    document.getElementById("graph-card").style.display = "none";
+    return;
+  }
+  unique.forEach(ex => {
+    const c = makeChip(ex, graphEx === ex, null, () => {
+      graphEx = graphEx === ex ? "" : ex;
+      renderGraphChips();
+      renderGraph();
+    });
+    wrap.appendChild(c);
+  });
+}
+
+function renderGraph() {
+  const card = document.getElementById("graph-card");
+  if (!graphEx) { card.style.display = "none"; return; }
+  card.style.display = "block";
+  document.getElementById("graph-ex-name").textContent = graphEx;
+
+  // Build data
+  const byDate = {};
+  logs.filter(l => l.exercise === graphEx).forEach(l => {
+    const max = Math.max(...l.sets.map(s => parseFloat(s.weight)||0));
+    if (!byDate[l.date] || byDate[l.date] < max) byDate[l.date] = max;
+  });
+  const data = Object.entries(byDate).sort((a,b)=>a[0].localeCompare(b[0])).map(([date,kg])=>({date,kg}));
+
+  // Stats
+  const statGrid = document.getElementById("stat-grid");
+  if (data.length >= 1) {
+    const vals = data.map(d=>d.kg);
+    const max = Math.max(...vals), last = vals[vals.length-1], diff = +(last-vals[0]).toFixed(1);
+    const diffStr = (diff>=0?"+":"")+diff+" kg";
+    const diffColor = diff>0?"var(--green)":diff<0?"var(--red)":"var(--muted)";
+    statGrid.innerHTML = [["最大重量",max+" kg","var(--text)"],["最新",last+" kg","var(--text)"],["増減",diffStr,diffColor]]
+      .map(([l,v,c])=>`<div class="stat-box"><div class="stat-label">${l}</div><div class="stat-val" style="color:${c}">${v}</div></div>`).join("");
+    statGrid.style.display = "grid";
+  } else {
+    statGrid.style.display = "none";
+  }
+
+  // Canvas chart
+  const wrap = document.getElementById("graph-canvas-wrap");
+  wrap.innerHTML = "<canvas id='graph-canvas'></canvas>";
+  if (data.length < 2) {
+    wrap.innerHTML = `<p style="color:var(--muted);font-size:13px">2日分以上の記録でグラフが表示されます</p>`;
+    return;
+  }
+  const canvas = document.getElementById("graph-canvas");
+  const dpr = window.devicePixelRatio || 1;
+  const W = wrap.clientWidth, H = 220;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  canvas.style.width = W+"px"; canvas.style.height = H+"px";
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+
+  const pad = { top:12, right:12, bottom:36, left:46 };
+  const iW = W - pad.left - pad.right;
+  const iH = H - pad.top - pad.bottom;
+  const vals = data.map(d=>d.kg);
+  const minV = Math.min(...vals)*0.95, maxV = Math.max(...vals)*1.05;
+  const n = data.length;
+
+  function xp(i) { return pad.left + (i/(n-1))*iW; }
+  function yp(v) { return pad.top + (1-(v-minV)/(maxV-minV))*iH; }
+
+  // Grid lines
+  ctx.strokeStyle = "#2a2a2a"; ctx.lineWidth = 1;
+  for (let t=0; t<=4; t++) {
+    const y = pad.top + (t/4)*iH;
+    ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(pad.left+iW, y); ctx.stroke();
+    const v = maxV - (t/4)*(maxV-minV);
+    ctx.fillStyle = "#6b6560"; ctx.font = "10px Inter, sans-serif";
+    ctx.textAlign = "right"; ctx.fillText(v.toFixed(1), pad.left-6, y+4);
+  }
+
+  // X labels (show max 5)
+  ctx.fillStyle = "#6b6560"; ctx.textAlign = "center";
+  const step = Math.max(1, Math.floor(n/5));
+  data.forEach((d,i) => {
+    if (i % step === 0 || i === n-1) {
+      ctx.fillText(d.date.slice(5), xp(i), H-pad.bottom+16);
+    }
+  });
+
+  // Line
+  ctx.strokeStyle = "#e05c2a"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+  ctx.beginPath();
+  data.forEach((d,i) => { i===0 ? ctx.moveTo(xp(i),yp(d.kg)) : ctx.lineTo(xp(i),yp(d.kg)); });
+  ctx.stroke();
+
+  // Dots
+  data.forEach((d,i) => {
+    ctx.beginPath(); ctx.arc(xp(i),yp(d.kg),4,0,Math.PI*2);
+    ctx.fillStyle = "#e05c2a"; ctx.fill();
+  });
+}
+
+// ── Add custom exercise modal ─────────────────────────────────────────────────
+function renderModalPartChips() {
+  const wrap = document.getElementById("modal-part-chips");
+  wrap.innerHTML = "";
+  ALL_PARTS.forEach(p => {
+    const c = makeChip(p, modalPart === p, PART_COLORS[p], () => {
+      modalPart = p; renderModalPartChips();
+    });
+    wrap.appendChild(c);
+  });
+}
+
+document.getElementById("open-add-ex").addEventListener("click", () => {
+  document.getElementById("new-ex-input").value = "";
+  renderModalPartChips();
+  document.getElementById("add-ex-modal").classList.remove("hidden");
+  setTimeout(() => document.getElementById("new-ex-input").focus(), 100);
+});
+document.getElementById("add-ex-modal").addEventListener("click", e => {
+  if (e.target === document.getElementById("add-ex-modal")) closeModal();
+});
+document.getElementById("add-ex-modal-box").addEventListener("click", e => e.stopPropagation());
+
+function closeModal() { document.getElementById("add-ex-modal").classList.add("hidden"); }
+
+document.getElementById("new-ex-input").addEventListener("input", e => {
+  const btn = document.getElementById("register-ex-btn");
+  btn.style.background = e.target.value.trim() ? "var(--accent)" : "var(--border)";
+});
+document.getElementById("new-ex-input").addEventListener("keydown", e => {
+  if (e.key === "Enter") doRegisterEx();
+});
+document.getElementById("register-ex-btn").addEventListener("click", doRegisterEx);
+
+function doRegisterEx() {
+  const name = document.getElementById("new-ex-input").value.trim();
+  if (!name) return;
+  const existing = [...(DEFAULT_PRESETS[modalPart]||[]), ...(customEx[modalPart]||[])];
+  if (!existing.includes(name)) {
+    customEx[modalPart] = [...(customEx[modalPart]||[]), name];
+    saveCustom();
+  }
+  closeModal();
+  activePart = modalPart;
+  renderAll();
+}
+
+// ── Chip factory ──────────────────────────────────────────────────────────────
+function makeChip(label, active, color, onClick) {
+  const btn = document.createElement("button");
+  btn.className = "chip" + (active ? " active" : "");
+  btn.textContent = label;
+  const col = color || "var(--accent)";
+  btn.style.borderColor = active ? col : "var(--border)";
+  btn.style.background  = active ? col + "28" : "transparent";
+  btn.style.color       = active ? col : "var(--muted)";
+  btn.addEventListener("click", onClick);
+  return btn;
+}
+
+// ── Master render ─────────────────────────────────────────────────────────────
+function renderAll() {
+  renderDayGrid();
+  renderExPicker();
+  renderSets();
+  renderSaveBtn();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+renderAll();
+
+// Service Worker registration
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").catch(console.error);
+}
+</script>
+</body>
+</html>
